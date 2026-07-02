@@ -45,14 +45,18 @@ This repository includes `railway.json`, so Railway can run the app with Gunicor
 instead of Flask's development server.
 
 1. Create a new Railway project from this GitHub repository.
-2. Let Railway use the default Nixpacks builder.
-3. Railway will install `requirements.txt` and run:
+2. Railway builds with Railpack (its current default builder), installs
+   `requirements.txt`, and runs the start command from `railway.json`:
 
 ```bash
-sh -c 'gunicorn app:app --bind 0.0.0.0:${PORT:-5000}'
+gunicorn app:app --bind 0.0.0.0:${PORT:-5000}
 ```
 
-4. Generate a public domain from the Railway service's Networking settings.
+3. Generate a public domain from the Railway service's Networking settings.
+
+Railway injects the `PORT` variable at runtime and Gunicorn binds to it. The
+pinned `gunicorn==26.0.0` includes the RFC 9110/9112 request-smuggling hardening,
+so avoid downgrading below it.
 
 For reliable transcript fetching from Railway, configure one of the built-in
 fallbacks if YouTube blocks the Railway data-center IP:
