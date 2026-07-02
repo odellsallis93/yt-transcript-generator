@@ -39,6 +39,30 @@ Flask's own CLI works too: `flask --app app run --debug`.
 
 > The debugger allows arbitrary code execution from the browser — never use `--dev` on a publicly reachable host.
 
+## Deploying to Railway
+
+This repository includes `railway.json`, so Railway can run the app with Gunicorn
+instead of Flask's development server.
+
+1. Create a new Railway project from this GitHub repository.
+2. Let Railway use the default Nixpacks builder.
+3. Railway will install `requirements.txt` and run:
+
+```bash
+sh -c 'gunicorn app:app --bind 0.0.0.0:${PORT:-5000}'
+```
+
+4. Generate a public domain from the Railway service's Networking settings.
+
+For reliable transcript fetching from Railway, configure one of the built-in
+fallbacks if YouTube blocks the Railway data-center IP:
+
+- Preferred: set `WEBSHARE_PROXY_USERNAME` and `WEBSHARE_PROXY_PASSWORD` for a
+  Webshare Residential proxy package. Optionally set `WEBSHARE_PROXY_LOCATIONS`.
+- Alternative: set `YT_PROXY_URL` for another residential proxy provider, plus
+  `YT_PROXY_ROTATING=1` if the proxy rotates exit IPs.
+- Last-resort backup: set `APIFY_API_TOKEN` to enable the Apify transcript actor.
+
 ## How it works
 
 The Flask backend (`app.py`) exposes a single endpoint, `GET /api/transcript?url=<youtube-url>[&lang=<code>]`. Transcript retrieval is implemented from scratch in the `transcripts/` package (no third-party YouTube libraries) by imitating what the YouTube player does:
