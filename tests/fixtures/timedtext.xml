@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?><transcript>
+<text start="0" dur="2.5">Hello &amp;amp; welcome</text>
+<text start="2.5" dur="1.5">&lt;i&gt;emphasized&lt;/i&gt; text with &amp;#39;quotes&amp;#39;</text>
+<text start="4.25" dur="1">multi
+line cue</text>
+<text start="5.5" dur="0.5"></text>
+<text start="6">last cue without dur</text>
+</transcript>
