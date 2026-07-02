@@ -1,54 +1,59 @@
-"""Shared pytest fixtures and lightweight fakes for the YouTube API."""
-
-from __future__ import annotations
-
-from dataclasses import dataclass
+import json
+import sys
+from pathlib import Path
 
 import pytest
-from youtube_transcript_api._errors import NoTranscriptFound
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
-@dataclass
-class FakeSnippet:
-    text: str
-    start: float
-    duration: float
+def load_fixture(name: str) -> str:
+    return (FIXTURES / name).read_text(encoding="utf-8")
 
 
-class FakeFetched:
-    def __init__(self, snippets, language="English", language_code="en", is_generated=False):
-        self.snippets = snippets
-        self.language = language
-        self.language_code = language_code
-        self.is_generated = is_generated
+class FakeResponse:
+    def __init__(self, body: str = "", status_code: int = 200):
+        self.text = body
+        self.status_code = status_code
+
+    def json(self):
+        return json.loads(self.text)
 
 
-class FakeApi:
-    """Stand-in for YouTubeTranscriptApi used in tests (no network)."""
+class FakeSession:
+    """Stands in for requests.Session; serves queued responses and records requests."""
 
-    def __init__(self, fetched: FakeFetched | None = None, raises: Exception | None = None):
-        self._fetched = fetched
-        self._raises = raises
-        self.calls: list[dict] = []
+    def __init__(self, responses):
+        self._responses = list(responses)
+        self.requests = []
+        self.kwargs = []
+        self.cookies = _FakeCookieJar()
 
-    def fetch(self, video_id, languages=None):
-        self.calls.append({"video_id": video_id, "languages": languages})
-        if self._raises is not None:
-            raise self._raises
-        return self._fetched
+    def _next(self):
+        assert self._responses, "FakeSession ran out of queued responses"
+        return self._responses.pop(0)
+
+    def get(self, url, **kwargs):
+        self.requests.append(("GET", url, None))
+        self.kwargs.append(kwargs)
+        return self._next()
+
+    def post(self, url, json=None, **kwargs):
+        self.requests.append(("POST", url, json))
+        self.kwargs.append(kwargs)
+        return self._next()
+
+
+class _FakeCookieJar:
+    def __init__(self):
+        self.set_calls = []
+
+    def set(self, name, value, **kwargs):
+        self.set_calls.append((name, value, kwargs))
 
 
 @pytest.fixture
-def sample_fetched() -> FakeFetched:
-    return FakeFetched(
-        snippets=[
-            FakeSnippet("Hello world", 0.0, 1.5),
-            FakeSnippet("second line", 1.5, 2.0),
-            FakeSnippet("   ", 3.5, 0.5),
-        ]
-    )
-
-
-@pytest.fixture
-def no_transcript_error() -> NoTranscriptFound:
-    return NoTranscriptFound("vid12345678", ["en"], {})
+def fixtures():
+    return load_fixture

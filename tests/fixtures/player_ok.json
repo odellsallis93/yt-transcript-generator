@@ -1,0 +1,26 @@
+{
+  "playabilityStatus": {"status": "OK"},
+  "captions": {
+    "playerCaptionsTracklistRenderer": {
+      "captionTracks": [
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=abc12345678&caps=asr&signature=sig1&fmt=srv3&lang=en",
+          "name": {"simpleText": "English"},
+          "languageCode": "en",
+          "isTranslatable": true
+        },
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=abc12345678&kind=asr&signature=sig2&lang=de",
+          "name": {"runs": [{"text": "German (auto-generated)"}]},
+          "languageCode": "de",
+          "kind": "asr",
+          "isTranslatable": false
+        }
+      ],
+      "translationLanguages": [
+        {"languageCode": "fr", "languageName": {"runs": [{"text": "French"}]}},
+        {"languageCode": "es", "languageName": {"runs": [{"text": "Spanish"}]}}
+      ]
+    }
+  }
+}
