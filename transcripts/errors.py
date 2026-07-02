@@ -69,8 +69,10 @@ class RequestBlocked(TranscriptError):
         super().__init__(
             video_id,
             "YouTube blocked this request as suspected automation. This usually happens "
-            "on cloud/data-center IPs; try a residential network or configure an "
-            "HTTPS_PROXY environment variable.",
+            "on cloud/data-center IPs; try a residential network, configure a rotating "
+            "residential proxy (WEBSHARE_PROXY_USERNAME/WEBSHARE_PROXY_PASSWORD or "
+            "YT_PROXY_URL), or set APIFY_API_TOKEN to enable the backup transcript "
+            "service.",
         )
 
 
@@ -101,6 +103,11 @@ class YouTubeDataUnparsable(TranscriptError):
             f"Could not parse YouTube's response ({what}). "
             "YouTube may have changed their page format.",
         )
+
+
+class BackupServiceFailed(TranscriptError):
+    def __init__(self, video_id: str, detail: str):
+        super().__init__(video_id, f"The backup transcript service failed: {detail}")
 
 
 class YouTubeRequestFailed(TranscriptError):

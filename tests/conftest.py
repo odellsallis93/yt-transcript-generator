@@ -28,6 +28,7 @@ class FakeSession:
     def __init__(self, responses):
         self._responses = list(responses)
         self.requests = []
+        self.kwargs = []
         self.cookies = _FakeCookieJar()
 
     def _next(self):
@@ -36,10 +37,12 @@ class FakeSession:
 
     def get(self, url, **kwargs):
         self.requests.append(("GET", url, None))
+        self.kwargs.append(kwargs)
         return self._next()
 
     def post(self, url, json=None, **kwargs):
         self.requests.append(("POST", url, json))
+        self.kwargs.append(kwargs)
         return self._next()
 
 
