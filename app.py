@@ -91,4 +91,16 @@ def get_transcript():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    import argparse
+
+    cli = argparse.ArgumentParser(description="YouTube Transcript Exporter")
+    cli.add_argument(
+        "--dev",
+        action="store_true",
+        help="run the development server (debug mode, auto-reload on file changes)",
+    )
+    cli.add_argument("--host", default="0.0.0.0", help="interface to bind (default: 0.0.0.0)")
+    cli.add_argument("--port", type=int, default=5000, help="port to listen on (default: 5000)")
+    args = cli.parse_args()
+
+    app.run(host=args.host, port=args.port, debug=args.dev, use_reloader=args.dev)

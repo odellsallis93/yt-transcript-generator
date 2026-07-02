@@ -21,6 +21,24 @@ python app.py
 
 Then open http://localhost:5000 in your browser.
 
+### Development server
+
+For development, run with `--dev` to get Flask's debug mode: automatic reload when Python, template, or static files change, plus the interactive debugger on errors.
+
+```bash
+python app.py --dev
+```
+
+Host and port are configurable in both modes:
+
+```bash
+python app.py --dev --host 127.0.0.1 --port 8000
+```
+
+Flask's own CLI works too: `flask --app app run --debug`.
+
+> The debugger allows arbitrary code execution from the browser — never use `--dev` on a publicly reachable host.
+
 ## How it works
 
 The Flask backend (`app.py`) exposes a single endpoint, `GET /api/transcript?url=<youtube-url>[&lang=<code>]`. Transcript retrieval is implemented from scratch in the `transcripts/` package (no third-party YouTube libraries) by imitating what the YouTube player does:
