@@ -33,7 +33,9 @@ non-obvious, durable ones for this environment.
   environment/network issues, not necessarily code bugs. A residential proxy can
   be supplied via the `HTTPS_PROXY`/`HTTP_PROXY` env vars.
 - Block resilience (see README "Handling YouTube blocks"): `YT_BLOCK_RETRIES`
-  controls blocked-request retries with session rotation (default 1), and
-  setting `APIFY_API_TOKEN` enables the Apify backup transcript service
-  (`transcripts/apify.py`), with optional `APIFY_ACTOR`/`APIFY_TIMEOUT_SECONDS`
-  overrides.
+  controls blocked-request retries with session rotation (default 10 with a
+  rotating proxy, else 1); `WEBSHARE_PROXY_USERNAME`/`WEBSHARE_PROXY_PASSWORD`
+  or `YT_PROXY_URL` (+`YT_PROXY_ROTATING=1`) configure first-class proxies
+  (`transcripts/proxies.py`); `APIFY_API_TOKEN` enables the Apify backup
+  transcript service (`transcripts/apify.py`), with optional
+  `APIFY_ACTOR`/`APIFY_TIMEOUT_SECONDS` overrides.

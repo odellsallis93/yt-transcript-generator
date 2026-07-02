@@ -69,9 +69,10 @@ class RequestBlocked(TranscriptError):
         super().__init__(
             video_id,
             "YouTube blocked this request as suspected automation. This usually happens "
-            "on cloud/data-center IPs; try a residential network, configure an "
-            "HTTPS_PROXY environment variable, or set APIFY_API_TOKEN to enable the "
-            "backup transcript service.",
+            "on cloud/data-center IPs; try a residential network, configure a rotating "
+            "residential proxy (WEBSHARE_PROXY_USERNAME/WEBSHARE_PROXY_PASSWORD or "
+            "YT_PROXY_URL), or set APIFY_API_TOKEN to enable the backup transcript "
+            "service.",
         )
 
 

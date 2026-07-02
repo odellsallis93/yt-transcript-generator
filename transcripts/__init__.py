@@ -10,9 +10,10 @@ See PLAN.md for the design rationale.
 
 Blocked requests (``RequestBlocked``/``IpBlocked``) are retried with a fresh
 session — new cookies and a different User-Agent, plus a new proxy exit IP
-when a rotating proxy is configured via HTTPS_PROXY — after a jittered
-backoff. The number of retries comes from the ``YT_BLOCK_RETRIES`` env var
-(default 1; set 0 to disable).
+when a rotating proxy is configured (see ``transcripts.proxies``) — after a
+jittered backoff. The number of retries comes from the ``YT_BLOCK_RETRIES``
+env var; when unset it defaults to 10 with a rotating proxy configured
+(each retry gets a fresh IP) and 1 otherwise.
 """
 
 import os
@@ -23,6 +24,7 @@ from typing import Callable, TypeVar
 
 import requests
 
+from . import proxies
 from .client import build_session, checked_get
 from .errors import PoTokenRequired, RequestBlocked, TranscriptError  # noqa: F401 (re-exported)
 from .innertube import fetch_video_captions
@@ -64,10 +66,16 @@ def _reset_session() -> None:
 
 
 def _block_retries() -> int:
-    try:
-        return max(0, int(os.environ.get("YT_BLOCK_RETRIES", "1")))
-    except ValueError:
-        return 1
+    raw = os.environ.get("YT_BLOCK_RETRIES")
+    if raw is not None:
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            pass
+    proxy = proxies.from_env()
+    if proxy is not None:
+        return proxy.default_block_retries
+    return 1
 
 
 def _retry_on_block(operation: Callable[[], _T]) -> _T:

@@ -11,6 +11,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .errors import IpBlocked, YouTubeRequestFailed
+from .proxies import from_env as proxy_from_env
 
 # Browser-like identities for watch-page/timedtext requests. A pool (rather
 # than one pinned string) so that rebuilding a session after a block also
@@ -35,7 +36,9 @@ def build_session() -> requests.Session:
 
     429 is deliberately excluded from retries: hammering a rate limit makes
     blocks worse. Proxy env vars (HTTPS_PROXY/HTTP_PROXY) are honored by
-    requests automatically, giving users on blocked IPs an escape hatch.
+    requests automatically, giving users on blocked IPs an escape hatch;
+    first-class proxy config (Webshare / YT_PROXY_*, see transcripts.proxies)
+    takes precedence over those.
 
     Accept-Language is pinned so YouTube's reason strings and language names
     stay in English, which our playability checks depend on.
@@ -47,6 +50,13 @@ def build_session() -> requests.Session:
             "Accept-Language": "en-US,en;q=0.9",
         }
     )
+    proxy = proxy_from_env()
+    if proxy is not None:
+        session.proxies.update(proxy.to_requests_dict())
+        if proxy.rotating:
+            # A kept-alive TCP connection pins the proxy exit IP, which
+            # defeats per-connection rotation.
+            session.headers["Connection"] = "close"
     retry = Retry(
         total=2,
         backoff_factor=0.5,
