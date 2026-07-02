@@ -84,7 +84,15 @@ def get_transcript():
     except VideoUnavailable:
         return jsonify({"error": "This video is unavailable (private, deleted, or region-locked)."}), 404
     except CouldNotRetrieveTranscript as exc:
-        return jsonify({"error": f"Could not retrieve the transcript: {exc.__class__.__name__}"}), 502
+        name = exc.__class__.__name__
+        if name in ("RequestBlocked", "IpBlocked"):
+            message = (
+                "YouTube blocked this request. This usually happens when the app "
+                "runs on a cloud/data-center IP. Try running it from a residential network."
+            )
+        else:
+            message = f"Could not retrieve the transcript ({name})."
+        return jsonify({"error": message}), 502
     except StopIteration:
         return jsonify({"error": "This video has no transcripts."}), 404
 
