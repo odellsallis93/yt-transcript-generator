@@ -50,7 +50,12 @@ def test_full_pipeline(client, monkeypatch, fixtures):
     assert data["videoId"] == VIDEO_ID
     assert data["language"] == {"code": "en", "name": "English"}
     assert data["isGenerated"] is False
+    assert data["isTranslated"] is False
     assert [lang["code"] for lang in data["availableLanguages"]] == ["en", "de"]
+    assert data["translationLanguages"] == [
+        {"code": "es", "name": "Spanish"},
+        {"code": "fr", "name": "French"},
+    ]
     assert data["segments"][0] == {"start": 0.0, "duration": 2.5, "text": "Hello & welcome"}
     assert len(data["segments"]) == 4
 
@@ -90,6 +95,7 @@ def test_translation_request_appends_tlang(client, monkeypatch, fixtures):
     data = resp.get_json()
     assert resp.status_code == 200
     assert data["language"] == {"code": "fr", "name": "French (translated)"}
+    assert data["isTranslated"] is True
     assert session.requests[-1][1].endswith("&tlang=fr")
 
 

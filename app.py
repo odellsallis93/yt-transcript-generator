@@ -61,14 +61,27 @@ def get_transcript():
     else:
         language_info = {"code": track.language_code, "name": track.language_name}
 
+    # Translation targets, deduplicated and excluding languages that already
+    # exist as native caption tracks.
+    native_codes = {t.language_code for t in captions.tracks}
+    translations: dict[str, str] = {}
+    for t in captions.tracks:
+        for tl in t.translation_languages:
+            if tl.code not in native_codes:
+                translations.setdefault(tl.code, tl.name)
+
     return jsonify(
         {
             "videoId": video_id,
             "language": language_info,
             "isGenerated": track.is_generated,
+            "isTranslated": translate_to is not None,
             "availableLanguages": [
                 {"code": t.language_code, "name": t.language_name, "generated": t.is_generated}
                 for t in captions.tracks
+            ],
+            "translationLanguages": [
+                {"code": code, "name": name} for code, name in sorted(translations.items())
             ],
             "segments": [
                 {"start": s.start, "duration": s.duration, "text": s.text} for s in segments

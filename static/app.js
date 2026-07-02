@@ -125,16 +125,37 @@ function render(data) {
   metaCount.textContent = `${data.segments.length.toLocaleString()} segments`;
 
   langSelect.innerHTML = "";
+
+  const tracksGroup = document.createElement("optgroup");
+  tracksGroup.label = "Caption tracks";
   for (const lang of data.availableLanguages) {
     const opt = document.createElement("option");
     opt.value = lang.code;
     opt.textContent = `${lang.name}${lang.generated ? " (auto)" : ""}`;
-    if (lang.code === data.language.code && lang.generated === data.isGenerated) {
+    if (!data.isTranslated && lang.code === data.language.code && lang.generated === data.isGenerated) {
       opt.selected = true;
     }
-    langSelect.appendChild(opt);
+    tracksGroup.appendChild(opt);
   }
-  langSelect.hidden = data.availableLanguages.length <= 1;
+  langSelect.appendChild(tracksGroup);
+
+  const translations = data.translationLanguages || [];
+  if (translations.length > 0) {
+    const translationsGroup = document.createElement("optgroup");
+    translationsGroup.label = "Auto-translate to";
+    for (const lang of translations) {
+      const opt = document.createElement("option");
+      opt.value = lang.code;
+      opt.textContent = lang.name;
+      if (data.isTranslated && lang.code === data.language.code) {
+        opt.selected = true;
+      }
+      translationsGroup.appendChild(opt);
+    }
+    langSelect.appendChild(translationsGroup);
+  }
+
+  langSelect.hidden = data.availableLanguages.length + translations.length <= 1;
 
   const frag = document.createDocumentFragment();
   for (const seg of data.segments) {
