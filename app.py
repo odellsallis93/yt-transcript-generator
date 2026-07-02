@@ -1,19 +1,15 @@
 """YouTube Transcript Exporter — Flask backend.
 
 Serves the single-page frontend and exposes a small JSON API that fetches
-time-coded transcripts for a given YouTube video URL.
+time-coded transcripts for a given YouTube video URL, using the in-repo
+`transcripts` package (see PLAN.md for its design).
 """
 
 import re
 
 from flask import Flask, jsonify, request, send_from_directory
-from youtube_transcript_api import YouTubeTranscriptApi
-from youtube_transcript_api._errors import (
-    CouldNotRetrieveTranscript,
-    NoTranscriptFound,
-    TranscriptsDisabled,
-    VideoUnavailable,
-)
+
+from transcripts import TranscriptError, fetch_segments, get_captions
 
 app = Flask(__name__, static_folder="static")
 
@@ -50,64 +46,33 @@ def get_transcript():
     if not video_id:
         return jsonify({"error": "Could not find a valid YouTube video ID in that link."}), 400
 
-    api = YouTubeTranscriptApi()
     try:
-        transcript_list = api.list(video_id)
+        captions = get_captions(video_id)
+        track, translate_to = captions.resolve(language)
+        segments = fetch_segments(track, video_id, translate_to=translate_to)
+    except TranscriptError as exc:
+        return jsonify({"error": str(exc)}), exc.http_status
 
-        # Collect every available transcript track for the language picker.
-        available = [
-            {
-                "code": t.language_code,
-                "name": t.language,
-                "generated": t.is_generated,
-            }
-            for t in transcript_list
-        ]
-
-        if language:
-            transcript = transcript_list.find_transcript([language])
-        else:
-            # Prefer a manually created transcript, falling back to generated.
-            transcript = None
-            for t in transcript_list:
-                if not t.is_generated:
-                    transcript = t
-                    break
-            if transcript is None:
-                transcript = next(iter(transcript_list))
-
-        fetched = transcript.fetch()
-    except TranscriptsDisabled:
-        return jsonify({"error": "Transcripts are disabled for this video."}), 404
-    except NoTranscriptFound:
-        return jsonify({"error": "No transcript found for the requested language."}), 404
-    except VideoUnavailable:
-        return jsonify({"error": "This video is unavailable (private, deleted, or region-locked)."}), 404
-    except CouldNotRetrieveTranscript as exc:
-        name = exc.__class__.__name__
-        if name in ("RequestBlocked", "IpBlocked"):
-            message = (
-                "YouTube blocked this request. This usually happens when the app "
-                "runs on a cloud/data-center IP. Try running it from a residential network."
-            )
-        else:
-            message = f"Could not retrieve the transcript ({name})."
-        return jsonify({"error": message}), 502
-    except StopIteration:
-        return jsonify({"error": "This video has no transcripts."}), 404
-
-    segments = [
-        {"start": s.start, "duration": s.duration, "text": s.text}
-        for s in fetched
-    ]
+    if translate_to:
+        translation = next(
+            tl for tl in track.translation_languages if tl.code == translate_to
+        )
+        language_info = {"code": translation.code, "name": f"{translation.name} (translated)"}
+    else:
+        language_info = {"code": track.language_code, "name": track.language_name}
 
     return jsonify(
         {
             "videoId": video_id,
-            "language": {"code": fetched.language_code, "name": fetched.language},
-            "isGenerated": fetched.is_generated,
-            "availableLanguages": available,
-            "segments": segments,
+            "language": language_info,
+            "isGenerated": track.is_generated,
+            "availableLanguages": [
+                {"code": t.language_code, "name": t.language_name, "generated": t.is_generated}
+                for t in captions.tracks
+            ],
+            "segments": [
+                {"start": s.start, "duration": s.duration, "text": s.text} for s in segments
+            ],
         }
     )
 

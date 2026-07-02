@@ -23,6 +23,21 @@ Then open http://localhost:5000 in your browser.
 
 ## How it works
 
-The Flask backend (`app.py`) exposes a single endpoint, `GET /api/transcript?url=<youtube-url>[&lang=<code>]`, which uses [`youtube-transcript-api`](https://pypi.org/project/youtube-transcript-api/) to fetch the caption track and returns the segments as JSON. The frontend (`static/`) is dependency-free vanilla JavaScript that renders the transcript and builds all export formats client-side.
+The Flask backend (`app.py`) exposes a single endpoint, `GET /api/transcript?url=<youtube-url>[&lang=<code>]`. Transcript retrieval is implemented from scratch in the `transcripts/` package (no third-party YouTube libraries) by imitating what the YouTube player does:
+
+1. Scrape the watch page for the public `INNERTUBE_API_KEY`, handling the EU consent wall via a `CONSENT` cookie when needed (`transcripts/innertube.py`).
+2. Call the InnerTube `/youtubei/v1/player` endpoint as the ANDROID client to get the caption track list and playability status.
+3. Fetch the chosen track's signed timedtext URL and parse the XML into time-coded segments (`transcripts/parser.py`), with optional machine translation via `&tlang=`.
+
+Track metadata is cached in-process for 10 minutes so switching languages doesn't re-scrape the page. The design is documented in detail in [PLAN.md](PLAN.md). The frontend (`static/`) is dependency-free vanilla JavaScript that renders the transcript and builds all export formats client-side.
+
+## Testing
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests/
+```
+
+The suite runs entirely offline against recorded fixtures. An optional live smoke test exists behind an env flag (`LIVE_YT_TESTS=1 python -m pytest tests/test_live.py`) for use on networks YouTube doesn't block.
 
 > Note: transcripts are only available for videos that have captions (manual or auto-generated). YouTube may rate-limit or block requests from data-center IP ranges; if that happens, run the app from a residential network.

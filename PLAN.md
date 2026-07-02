@@ -1,5 +1,7 @@
 # Plan: Replace `youtube-transcript-api` with a from-scratch transcript fetcher
 
+> **Status: implemented.** The `transcripts/` package and `tests/` suite follow this plan; minor deviations are noted in the PR description.
+
 ## Goal
 
 Remove the `youtube-transcript-api` dependency and implement transcript retrieval ourselves, inside this repository, as a self-contained module (`transcripts/`). The Flask API surface (`GET /api/transcript?url=...&lang=...`) and the JSON response shape stay exactly the same, so the frontend needs no changes.
