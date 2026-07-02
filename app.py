@@ -9,7 +9,8 @@ import re
 
 from flask import Flask, jsonify, request, send_from_directory
 
-from transcripts import TranscriptError, fetch_segments, get_captions
+from transcripts import RequestBlocked, TranscriptError, fetch_segments, get_captions
+from transcripts import apify
 
 app = Flask(__name__, static_folder="static")
 
@@ -37,6 +38,37 @@ def index():
     return send_from_directory(app.static_folder, "index.html")
 
 
+def _backup_transcript_response(video_id: str, original: TranscriptError):
+    """Respond via the Apify fallback, or with the original block error."""
+    if not apify.is_configured():
+        return jsonify({"error": str(original)}), original.http_status
+
+    try:
+        segments = apify.fetch_transcript(video_id)
+    except TranscriptError as backup_exc:
+        return jsonify({"error": f"{original} {backup_exc}"}), original.http_status
+
+    # The backup actor returns the video's default track and reports no
+    # language metadata, so the response advertises a single opaque track.
+    language_info = {"code": "", "name": "Default track (backup service)"}
+    return jsonify(
+        {
+            "videoId": video_id,
+            "language": language_info,
+            "isGenerated": False,
+            "isTranslated": False,
+            "availableLanguages": [
+                {"code": "", "name": language_info["name"], "generated": False}
+            ],
+            "translationLanguages": [],
+            "segments": [
+                {"start": s.start, "duration": s.duration, "text": s.text} for s in segments
+            ],
+            "source": "apify",
+        }
+    )
+
+
 @app.route("/api/transcript")
 def get_transcript():
     url = request.args.get("url", "")
@@ -50,6 +82,10 @@ def get_transcript():
         captions = get_captions(video_id)
         track, translate_to = captions.resolve(language)
         segments = fetch_segments(track, video_id, translate_to=translate_to)
+    except RequestBlocked as exc:
+        # YouTube refused to talk to us at all; hand the video off to the
+        # backup transcript service if one is configured.
+        return _backup_transcript_response(video_id, exc)
     except TranscriptError as exc:
         return jsonify({"error": str(exc)}), exc.http_status
 

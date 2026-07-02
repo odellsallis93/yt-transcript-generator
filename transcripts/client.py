@@ -4,22 +4,30 @@ All YouTube traffic goes through ``checked_get``/``checked_post`` so that
 block detection (HTTP 429) and generic failures are handled in one place.
 """
 
+import random
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .errors import IpBlocked, YouTubeRequestFailed
 
-# A stable, browser-like identity. Accept-Language is pinned so YouTube's
-# reason strings and language names stay in English, which our playability
-# checks depend on.
-_HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "en-US,en;q=0.9",
-}
+# Browser-like identities for watch-page/timedtext requests. A pool (rather
+# than one pinned string) so that rebuilding a session after a block also
+# rotates the fingerprint. InnerTube player calls override this per-request
+# with the UA matching the client identity they claim.
+_USER_AGENTS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.5 Safari/605.1.15",
+)
 
 
 def build_session() -> requests.Session:
@@ -28,9 +36,17 @@ def build_session() -> requests.Session:
     429 is deliberately excluded from retries: hammering a rate limit makes
     blocks worse. Proxy env vars (HTTPS_PROXY/HTTP_PROXY) are honored by
     requests automatically, giving users on blocked IPs an escape hatch.
+
+    Accept-Language is pinned so YouTube's reason strings and language names
+    stay in English, which our playability checks depend on.
     """
     session = requests.Session()
-    session.headers.update(_HEADERS)
+    session.headers.update(
+        {
+            "User-Agent": random.choice(_USER_AGENTS),
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+    )
     retry = Retry(
         total=2,
         backoff_factor=0.5,
@@ -56,6 +72,10 @@ def checked_get(session: requests.Session, url: str, video_id: str) -> requests.
 
 
 def checked_post(
-    session: requests.Session, url: str, json_body: dict, video_id: str
+    session: requests.Session,
+    url: str,
+    json_body: dict,
+    video_id: str,
+    headers: dict | None = None,
 ) -> requests.Response:
-    return _check(session.post(url, json=json_body, timeout=15), video_id)
+    return _check(session.post(url, json=json_body, timeout=15, headers=headers), video_id)
