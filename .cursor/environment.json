@@ -1,0 +1,17 @@
+{
+  "name": "YouTube Transcript Exporter",
+  "install": "./.cursor/install.sh",
+  "terminals": [
+    {
+      "name": "flask-dev-server",
+      "command": "source .venv/bin/activate && python app.py --dev --host 0.0.0.0 --port 5000",
+      "description": "Flask dev server with debug/auto-reload, serving the UI and /api/transcript on port 5000."
+    }
+  ],
+  "ports": [
+    {
+      "name": "web",
+      "port": 5000
+    }
+  ]
+}
